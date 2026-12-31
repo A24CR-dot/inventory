@@ -40,9 +40,9 @@
       opacity: 0.95;
     }
 
-    /* iPhoneのセーフエリア対応 */
+    /* iPhoneのセーフエリア対応（上部ボタンが隠れないよう余白をしっかり確保） */
     .safe-top {
-      padding-top: max(12px, env(safe-area-inset-top));
+      padding-top: max(54px, calc(env(safe-area-inset-top) + 12px));
     }
     .safe-bottom {
       padding-bottom: max(16px, env(safe-area-inset-bottom));
