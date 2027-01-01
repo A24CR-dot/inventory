@@ -897,18 +897,38 @@
     }
 
     // メモから賞味期限を抽出し、ユーザー設定の残り日数・色に応じてバッジHTMLを返す
+    // 西暦4桁（2026.10.02）、西暦2桁（26.10.02）、区切りなし（202701 / 20270115）に対応
     function getExpiryBadgeHtml(note) {
       if (!note) return '';
-      const match = note.match(/(?:期限目安|賞味期限|消費期限|期限)[:：\s]*((?:20\d{2})[\/\.\-年](?:0?[1-9]|1[0-2])(?:[\/\.\-月](?:0?[1-9]|[12]\d|3[01])日?)?)/);
-      if (!match) return '';
 
-      const rawDate = match[1];
-      const parts = rawDate.match(/\d+/g);
-      if (!parts || parts.length < 2) return '';
+      let year, month, day, rawDate;
 
-      const year = parseInt(parts[0], 10);
-      const month = parseInt(parts[1], 10) - 1;
-      const day = parts[2] ? parseInt(parts[2], 10) : new Date(year, month + 1, 0).getDate();
+      // パターン1：区切り文字あり（例: 2026.10.02 / 26.10.02 / 2027/1 / 2027年1月15日）
+      const sepMatch = note.match(/(?:期限目安|賞味期限|消費期限|期限)[:：\s]*((?:20)?\d{2}[\/\.\-年](?:0?[1-9]|1[0-2])(?:[\/\.\-月](?:0?[1-9]|[12]\d|3[01])日?)?)/);
+      // パターン2：区切りなし（例: 20270115 / 202701）
+      const compactMatch = !sepMatch
+        ? note.match(/(?:期限目安|賞味期限|消費期限|期限)[:：\s]*(20\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])?)/)
+        : null;
+
+      if (sepMatch) {
+        rawDate = sepMatch[1];
+        const parts = rawDate.match(/\d+/g);
+        if (!parts || parts.length < 2) return '';
+        year = parseInt(parts[0], 10);
+        if (year < 100) year += 2000; // 西暦2桁（26 → 2026）
+        month = parseInt(parts[1], 10) - 1;
+        day = parts[2] ? parseInt(parts[2], 10) : new Date(year, month + 1, 0).getDate();
+      } else if (compactMatch) {
+        rawDate = compactMatch[1];
+        year = parseInt(rawDate.slice(0, 4), 10);
+        month = parseInt(rawDate.slice(4, 6), 10) - 1;
+        day = rawDate.length >= 8
+          ? parseInt(rawDate.slice(6, 8), 10)
+          : new Date(year, month + 1, 0).getDate();
+      } else {
+        return '';
+      }
+
       const targetDate = new Date(year, month, day);
       const today = new Date();
       today.setHours(0, 0, 0, 0);
@@ -1267,7 +1287,7 @@
           contents: [{
             role: 'user',
             parts: [
-              { text: 'この商品パッケージの写真から、商品名（メーカー名や個数・内容量も含む）、賞味期限・消費期限（例: 2027.02 や 2027/05/12）、バーコードのJANコード（数字のみ）を読み取ってJSONで返してください。読み取れない項目は空文字にしてください。' },
+              { text: 'この商品パッケージの写真から、商品名（メーカー名や個数・内容量も含む）、賞味期限・消費期限（必ず西暦4桁で 例: 2026.10.02 や 2027.02 の形式にしてください）、バーコードのJANコード（数字のみ）を読み取ってJSONで返してください。読み取れない項目は空文字にしてください。' },
               { inlineData: { mimeType: 'image/jpeg', data: base64Data } }
             ]
           }],
