@@ -44,9 +44,28 @@
       opacity: 0.95;
     }
 
-    /* iPhoneのセーフエリア対応（上部ボタンが隠れないよう余白をしっかり確保） */
-    .safe-top {
-      padding-top: max(54px, calc(env(safe-area-inset-top) + 12px));
+    /* カード右下の拡大・縮小ハンドル */
+    .resize-handle {
+      position: absolute;
+      right: 2px;
+      bottom: 2px;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #71717a;
+      background: rgba(255, 255, 255, 0.78);
+      border-radius: 9999px;
+      cursor: nwse-resize;
+      touch-action: none;
+      z-index: 10;
+    }
+    .resize-handle:active {
+      background: #18181b;
+      color: #ffffff;
     }
     .safe-bottom {
       padding-bottom: max(16px, env(safe-area-inset-bottom));
@@ -185,7 +204,7 @@
         </svg>
         アイテム追加
       </button>
-      <button id="arrangeCardsBtn" class="flex items-center gap-1 hover:bg-white/10 px-3 py-2 rounded-full text-sm font-medium active:scale-95 transition" title="カードを2列に自動整列">
+      <button id="arrangeCardsBtn" class="flex items-center gap-1 hover:bg-white/10 px-3 py-2 rounded-full text-sm font-medium active:scale-95 transition" title="カードを自動整列">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path>
         </svg>
@@ -214,17 +233,23 @@
 
       <input type="hidden" id="editItemId">
 
-      <!-- 大きく押しやすい「写真を撮って自動入力」ボタン -->
-      <label class="w-full py-3.5 px-4 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer active:scale-95 transition shadow-md">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
-        </svg>
-        <span>写真を撮って自動入力</span>
-        <input type="file" id="itemImageInput" accept="image/*" class="hidden">
-      </label>
+      <!-- 写真を追加（最大3枚・カメラで1枚ずつ追加OK） -->
+      <div class="flex gap-2">
+        <label id="addPhotoLabel" class="flex-1 py-3 px-3 rounded-2xl bg-zinc-100 hover:bg-zinc-200 text-zinc-900 font-semibold text-sm flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition border border-zinc-200">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+          </svg>
+          <span id="addPhotoLabelText">＋ 写真を追加 (0/3)</span>
+          <input type="file" id="itemImageInput" accept="image/*" multiple class="hidden">
+        </label>
+        <!-- 必要な時だけ押すAI自動入力ボタン -->
+        <button type="button" id="runAiBtn" class="hidden shrink-0 py-3 px-4 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white font-semibold text-sm flex items-center justify-center gap-1.5 active:scale-95 transition shadow-md">
+          <span>✨ AI解析</span>
+        </button>
+      </div>
 
-      <!-- AI解析中ステータス & 画像プレビュー -->
+      <!-- AI解析中ステータス & 画像プレビュー（複数枚からサムネイル選択可能） -->
       <div id="aiStatus" class="hidden text-xs font-medium text-sky-700 bg-sky-50 border border-sky-100 rounded-xl px-3 py-2 flex items-center gap-2">
         <svg class="animate-spin h-4 w-4 text-sky-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
           <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -232,11 +257,14 @@
         </svg>
         <span id="aiStatusText">Gemini AIで商品名・賞味期限を解析中...</span>
       </div>
-      <div id="imagePreviewContainer" class="hidden relative w-24 h-24 rounded-xl overflow-hidden border border-zinc-200">
-        <img id="imagePreview" src="" class="w-full h-full object-cover">
-        <button type="button" id="removeImageBtn" class="absolute top-1 right-1 bg-black/60 text-white rounded-full p-1">
-          <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-        </button>
+      <div id="imagePreviewContainer" class="hidden flex flex-col gap-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-semibold text-zinc-500">タップして表紙（サムネイル）を選択</span>
+          <button type="button" id="removeImageBtn" class="text-[11px] font-semibold text-rose-600 hover:underline">写真をクリア</button>
+        </div>
+        <div id="imagePreviewList" class="flex items-center gap-2 flex-wrap">
+          <!-- JSで動的生成 -->
+        </div>
       </div>
 
       <div>
@@ -245,16 +273,31 @@
       </div>
 
       <div>
-        <label class="block text-xs font-semibold text-zinc-500 mb-1">所属スペース</label>
+        <label class="block text-xs font-semibold text-zinc-500 mb-1">保存先スペース（移動）</label>
         <select id="itemSpaceSelect" class="w-full border border-zinc-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-zinc-900">
           <!-- JSで動的生成 -->
         </select>
       </div>
 
+      <div>
+        <label class="block text-xs font-semibold text-zinc-500 mb-1">カードの色</label>
+        <div class="flex items-center gap-2.5" id="colorPicker">
+          <button type="button" data-color="bg-white" class="w-8 h-8 rounded-full bg-white border-2 border-zinc-300 ring-offset-2 focus:outline-none"></button>
+          <button type="button" data-color="bg-amber-50" class="w-8 h-8 rounded-full bg-amber-100 border-2 border-amber-200 ring-offset-2 focus:outline-none"></button>
+          <button type="button" data-color="bg-sky-50" class="w-8 h-8 rounded-full bg-sky-100 border-2 border-sky-200 ring-offset-2 focus:outline-none"></button>
+          <button type="button" data-color="bg-emerald-50" class="w-8 h-8 rounded-full bg-emerald-100 border-2 border-emerald-200 ring-offset-2 focus:outline-none"></button>
+          <button type="button" data-color="bg-rose-50" class="w-8 h-8 rounded-full bg-rose-100 border-2 border-rose-200 ring-offset-2 focus:outline-none"></button>
+          <label id="customColorBtn" class="relative w-8 h-8 rounded-full rainbow-picker border-2 border-white shadow cursor-pointer ring-offset-2 overflow-hidden" title="好きな色を選ぶ">
+            <input type="color" id="customColorInput" value="#f3e8ff" class="opacity-0 absolute inset-0 w-full h-full cursor-pointer">
+          </label>
+        </div>
+      </div>
+
       <div class="grid grid-cols-2 gap-3">
         <div>
           <label class="block text-xs font-semibold text-zinc-500 mb-1">保管場所 / 補足</label>
-          <input type="text" id="itemLocation" placeholder="例: 上から2段目" class="w-full border border-zinc-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900">
+          <input type="text" id="itemLocation" list="locationSuggestions" placeholder="例: 上から2段目" class="w-full border border-zinc-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900">
+          <datalist id="locationSuggestions"></datalist>
         </div>
         <div>
           <label class="block text-xs font-semibold text-zinc-500 mb-1">数量</label>
@@ -262,22 +305,18 @@
         </div>
       </div>
 
+      <!-- 登録した置き場所からワンタップで選択 -->
+      <div id="quickLocationChips" class="flex flex-wrap gap-1.5 -mt-1.5">
+        <!-- JSで動的生成 -->
+      </div>
+
+      <!-- カードのサイズ（拡大・縮小） -->
       <div>
-        <label class="block text-xs font-semibold text-zinc-500 mb-1.5">カードの色</label>
-        <div class="flex flex-wrap items-center gap-2" id="colorPicker">
-          <button type="button" data-color="bg-white" class="w-8 h-8 rounded-full bg-white border-2 border-zinc-300 ring-offset-2 focus:outline-none" title="白"></button>
-          <button type="button" data-color="bg-amber-50" class="w-8 h-8 rounded-full bg-amber-100 border-2 border-amber-200 ring-offset-2 focus:outline-none" title="黄"></button>
-          <button type="button" data-color="bg-orange-50" class="w-8 h-8 rounded-full bg-orange-100 border-2 border-orange-200 ring-offset-2 focus:outline-none" title="オレンジ"></button>
-          <button type="button" data-color="bg-rose-50" class="w-8 h-8 rounded-full bg-rose-100 border-2 border-rose-200 ring-offset-2 focus:outline-none" title="ピンク"></button>
-          <button type="button" data-color="bg-purple-50" class="w-8 h-8 rounded-full bg-purple-100 border-2 border-purple-200 ring-offset-2 focus:outline-none" title="紫"></button>
-          <button type="button" data-color="bg-sky-50" class="w-8 h-8 rounded-full bg-sky-100 border-2 border-sky-200 ring-offset-2 focus:outline-none" title="青"></button>
-          <button type="button" data-color="bg-emerald-50" class="w-8 h-8 rounded-full bg-emerald-100 border-2 border-emerald-200 ring-offset-2 focus:outline-none" title="緑"></button>
-          <button type="button" data-color="bg-zinc-100" class="w-8 h-8 rounded-full bg-zinc-200 border-2 border-zinc-300 ring-offset-2 focus:outline-none" title="グレー"></button>
-          <!-- 自由な色を選べるカラーピッカー -->
-          <label id="customColorBtn" class="relative w-8 h-8 rounded-full rainbow-picker border-2 border-white shadow ring-offset-2 cursor-pointer flex items-center justify-center overflow-hidden" title="好きな色を選ぶ">
-            <input type="color" id="customColorInput" value="#f0f9ff" class="opacity-0 absolute inset-0 w-full h-full cursor-pointer">
-          </label>
+        <div class="flex items-center justify-between mb-1">
+          <label class="text-xs font-semibold text-zinc-500">カードのサイズ</label>
+          <span id="itemScaleLabel" class="text-xs font-bold text-zinc-700">100%</span>
         </div>
+        <input type="range" id="itemScaleInput" min="0.5" max="2.0" step="0.05" value="1.0" class="w-full accent-zinc-900 cursor-pointer">
       </div>
 
       <div>
@@ -366,16 +405,22 @@
 
       <div>
         <label class="block text-xs font-semibold text-zinc-500 mb-1.5">このスペースの背景色</label>
-        <select id="spaceBgSelect" class="w-full border border-zinc-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-zinc-900">
-          <option value="default">基本設定に従う</option>
-          <option value="gray">グレー（標準）</option>
-          <option value="white">白</option>
-          <option value="cream">クリーム</option>
-          <option value="blue">薄い青</option>
-          <option value="green">薄い緑</option>
-          <option value="pink">薄いピンク</option>
-          <option value="dark">ダーク</option>
-        </select>
+        <div class="flex items-center gap-2">
+          <select id="spaceBgSelect" class="flex-1 border border-zinc-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-zinc-900">
+            <option value="default">基本設定に従う</option>
+            <option value="gray">グレー（標準）</option>
+            <option value="white">白</option>
+            <option value="cream">クリーム</option>
+            <option value="blue">薄い青</option>
+            <option value="green">薄い緑</option>
+            <option value="pink">薄いピンク</option>
+            <option value="dark">ダーク</option>
+            <option value="custom">カスタム色（微調整）</option>
+          </select>
+          <label id="spaceCustomBgBtn" class="relative w-10 h-10 shrink-0 rounded-full rainbow-picker border-2 border-white shadow cursor-pointer overflow-hidden" title="好きな背景色に微調整">
+            <input type="color" id="spaceCustomBgInput" value="#f4f4f5" class="opacity-0 absolute inset-0 w-full h-full cursor-pointer">
+          </label>
+        </div>
       </div>
 
       <div class="flex gap-2 pt-2">
@@ -401,22 +446,42 @@
       <div class="bg-zinc-50 border border-zinc-200 rounded-2xl p-3.5 space-y-3">
         <h3 class="text-xs font-bold text-zinc-800">🖼️ 背景の色（ヘッダー・基本背景）</h3>
         <div class="flex items-center justify-between gap-2">
-          <label class="text-xs text-zinc-600">基本の背景色</label>
-          <select id="globalBgColor" class="border border-zinc-300 rounded-lg px-2.5 py-1.5 text-xs bg-white focus:outline-none">
-            <option value="gray">グレー（標準）</option>
-            <option value="white">白</option>
-            <option value="cream">クリーム</option>
-            <option value="blue">薄い青</option>
-            <option value="green">薄い緑</option>
-            <option value="pink">薄いピンク</option>
-            <option value="dark">ダーク</option>
-          </select>
+          <label class="text-xs text-zinc-600 shrink-0">基本の背景色</label>
+          <div class="flex items-center gap-2">
+            <select id="globalBgColor" class="border border-zinc-300 rounded-lg px-2.5 py-1.5 text-xs bg-white focus:outline-none">
+              <option value="gray">グレー（標準）</option>
+              <option value="white">白</option>
+              <option value="cream">クリーム</option>
+              <option value="blue">薄い青</option>
+              <option value="green">薄い緑</option>
+              <option value="pink">薄いピンク</option>
+              <option value="dark">ダーク</option>
+              <option value="custom">カスタム色（微調整）</option>
+            </select>
+            <label id="globalCustomBgBtn" class="relative w-7 h-7 shrink-0 rounded-full rainbow-picker border-2 border-white shadow cursor-pointer overflow-hidden" title="好きな色に微調整">
+              <input type="color" id="globalCustomBgInput" value="#f4f4f5" class="opacity-0 absolute inset-0 w-full h-full cursor-pointer">
+            </label>
+          </div>
         </div>
         <label class="flex items-center justify-between cursor-pointer">
           <span class="text-xs text-zinc-600">ドット柄を表示する</span>
           <input type="checkbox" id="globalBgDots" class="w-4 h-4 accent-zinc-900" checked>
         </label>
         <button id="saveBgSettingsBtn" class="w-full py-2 rounded-xl bg-zinc-800 text-white font-semibold text-xs active:scale-95 transition">背景設定を保存</button>
+      </div>
+
+      <hr class="border-zinc-200">
+
+      <!-- よく使う置き場所の登録・管理 -->
+      <div class="bg-zinc-50 border border-zinc-200 rounded-2xl p-3.5 space-y-2.5">
+        <h3 class="text-xs font-bold text-zinc-800">📍 置き場所の登録リスト</h3>
+        <div class="flex gap-2">
+          <input type="text" id="newLocationInput" placeholder="例: 冷蔵庫、上段、右の引き出し" class="flex-1 border border-zinc-300 rounded-lg px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-zinc-900">
+          <button id="addLocationBtn" type="button" class="px-3 py-1.5 rounded-lg bg-zinc-800 text-white font-semibold text-xs active:scale-95 transition">追加</button>
+        </div>
+        <div id="savedLocationsList" class="flex flex-wrap gap-1.5">
+          <!-- JSで動的生成 -->
+        </div>
       </div>
 
       <hr class="border-zinc-200">
@@ -505,6 +570,7 @@
     const API_KEY_STORAGE = 'gemini_inventory_api_key_v1';
     const BADGE_SETTINGS_STORAGE = 'gemini_inventory_badge_settings_v1';
     const BG_SETTINGS_STORAGE = 'gemini_inventory_bg_settings_v1';
+    const LOCATIONS_STORAGE = 'gemini_inventory_locations_v1';
 
     // 広大なキャンバスの基準サイズ
     const BOARD_WIDTH = 1200;
@@ -597,12 +663,63 @@
     let state = loadState();
     let badgeSettings = loadBadgeSettings();
     let bgSettings = loadBgSettings();
+    let savedLocations = loadSavedLocations();
     let selectedColor = 'bg-white';
     let currentImageData = null;
+    let candidateThumbnails = []; // 最大3枚のサムネイル候補プレビュー
+    let candidateAiImages = [];   // 最大3枚のAI解析用データURL
+    let selectedThumbIndex = 0;
     let searchQuery = '';
     let viewMode = 'board'; // 'board' または 'list'
-    let boardZoom = 1.0; // 0.5 〜 1.5
+    let boardZoom = 1.0; // 0.25 〜 1.5
     let lastDragEndTime = 0; // ドラッグ直後の誤タップ防止用
+
+    // HEXカラーの明るさ判定（ダーク背景ならtrue）
+    function isHexDark(hex) {
+      if (!hex || !hex.startsWith('#') || hex.length < 7) return false;
+      const r = parseInt(hex.slice(1, 3), 16);
+      const g = parseInt(hex.slice(3, 5), 16);
+      const b = parseInt(hex.slice(5, 7), 16);
+      const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      return luminance < 0.5;
+    }
+
+    // HEXカラーをrgba文字列に変換
+    function hexToRgba(hex, alpha) {
+      const r = parseInt(hex.slice(1, 3), 16);
+      const g = parseInt(hex.slice(3, 5), 16);
+      const b = parseInt(hex.slice(5, 7), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    // プリセット名またはHEXコードから背景スタイル情報を取得
+    function resolveBgPreset(colorKey) {
+      if (colorKey && colorKey.startsWith('#')) {
+        const dark = isHexDark(colorKey);
+        return {
+          bg: colorKey,
+          dot: dark ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.16)',
+          headerBg: hexToRgba(colorKey, 0.92),
+          headerBorder: dark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.1)',
+          isDark: dark
+        };
+      }
+      return BG_PRESETS[colorKey] || BG_PRESETS.gray;
+    }
+
+    function loadSavedLocations() {
+      try {
+        const saved = localStorage.getItem(LOCATIONS_STORAGE);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {
+        console.error('置き場所読み込みエラー:', e);
+      }
+      return ['右の引き出し', '棚の白い箱', '冷蔵庫', '上段'];
+    }
+
+    function saveLocations() {
+      localStorage.setItem(LOCATIONS_STORAGE, JSON.stringify(savedLocations));
+    }
 
     // データの読み込み
     function loadState() {
@@ -638,7 +755,7 @@
     // ヘッダー（基本の背景色）とスペース（個別背景色）を適用
     function applyBackground() {
       const globalKey = bgSettings.color || 'gray';
-      const globalPreset = BG_PRESETS[globalKey] || BG_PRESETS.gray;
+      const globalPreset = resolveBgPreset(globalKey);
 
       // 1. ヘッダーに「基本の背景色」を適用
       const header = document.getElementById('appHeader');
@@ -670,7 +787,7 @@
       const spaceColorKey = (activeSpace && activeSpace.bgColor && activeSpace.bgColor !== 'default')
         ? activeSpace.bgColor
         : globalKey;
-      const spacePreset = BG_PRESETS[spaceColorKey] || BG_PRESETS.gray;
+      const spacePreset = resolveBgPreset(spaceColorKey);
       const showDots = bgSettings.showDots !== false;
 
       const canvasContainer = document.getElementById('canvasContainer');
@@ -746,7 +863,7 @@
       const container = document.getElementById('spaceTabs');
       container.innerHTML = '';
 
-      const globalPreset = BG_PRESETS[bgSettings.color || 'gray'] || BG_PRESETS.gray;
+      const globalPreset = resolveBgPreset(bgSettings.color || 'gray');
       const isDarkHeader = globalPreset.isDark;
 
       state.spaces.forEach(space => {
@@ -862,10 +979,13 @@
 
       items.forEach(item => {
         const bg = getCardBgAttrs(item.color);
+        const cardScale = Number(item.scale) || 1.0;
         const card = document.createElement('div');
         card.className = `item-card w-44 rounded-2xl border border-zinc-200/80 shadow-md p-3 ${bg.className}`;
         card.style.left = `${item.x}px`;
         card.style.top = `${item.y}px`;
+        card.style.transformOrigin = 'top left';
+        card.style.transform = cardScale !== 1.0 ? `scale(${cardScale})` : '';
         if (bg.style && item.color.startsWith('#')) {
           card.style.backgroundColor = item.color;
         }
@@ -888,9 +1008,11 @@
           ${expiryBadge ? `<div class="mt-1.5">${expiryBadge}</div>` : ''}
           ${item.location ? `<p class="text-[11px] font-medium text-zinc-500 mt-1 flex items-center gap-1">📍 ${escapeHtml(item.location)}</p>` : ''}
           ${item.note ? `<p class="text-[11px] text-zinc-600 mt-1.5 line-clamp-2 leading-snug">${escapeHtml(item.note)}</p>` : ''}
+          <div class="resize-handle" title="ドラッグして拡大・縮小">⤡</div>
         `;
 
-        // ドラッグとタップのイベント設定
+        // ドラッグとタップ、右下の拡大・縮小ハンドルのイベント設定
+        setupResizeHandle(card, item);
         setupDragAndTap(card, item);
         canvas.appendChild(card);
       });
@@ -951,6 +1073,54 @@
       }[m]));
     }
 
+    // カード右下のハンドルをドラッグして 50%〜200% の範囲で直接拡大・縮小
+    function setupResizeHandle(card, item) {
+      const handle = card.querySelector('.resize-handle');
+      if (!handle) return;
+
+      let isResizing = false;
+      let startX = 0;
+      let startScale = 1.0;
+
+      const onStart = (e) => {
+        e.stopPropagation(); // カード移動ドラッグと干渉させない
+        if (e.type === 'touchstart' && e.touches.length >= 2) return;
+        const point = e.type === 'touchstart' ? e.touches[0] : e;
+        isResizing = true;
+        startX = point.clientX;
+        startScale = Number(item.scale) || 1.0;
+        card.style.zIndex = '1000';
+      };
+
+      const onMove = (e) => {
+        if (!isResizing) return;
+        if (e.type === 'touchmove') e.preventDefault();
+        const point = e.type === 'touchmove' ? e.touches[0] : e;
+        const dx = (point.clientX - startX) / boardZoom;
+        const baseWidth = 176; // w-44
+        const newScale = Math.min(2.0, Math.max(0.5, startScale + dx / baseWidth));
+        const rounded = Math.round(newScale * 100) / 100;
+        item.scale = rounded;
+        card.style.transform = `scale(${rounded})`;
+      };
+
+      const onEnd = () => {
+        if (!isResizing) return;
+        isResizing = false;
+        card.style.zIndex = '';
+        lastDragEndTime = Date.now();
+        saveState();
+        showToast(`サイズ: ${Math.round((item.scale || 1) * 100)}%`);
+      };
+
+      handle.addEventListener('mousedown', onStart);
+      handle.addEventListener('touchstart', onStart, { passive: true });
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('touchmove', onMove, { passive: false });
+      window.addEventListener('mouseup', onEnd);
+      window.addEventListener('touchend', onEnd);
+    }
+
     // ドラッグ＆ドロップ＋タップ判定（厳密判定・二重反応防止・ズーム倍率考慮）
     function setupDragAndTap(card, item) {
       let isDragging = false;
@@ -959,6 +1129,7 @@
       let activeInputType = null; // 'touch' または 'mouse'（二重発火防止）
 
       const onStart = (e) => {
+        if (e.target.closest('.resize-handle')) return; // リサイズ中は移動しない
         const isTouch = e.type === 'touchstart';
         // タッチ操作の直後にブラウザが自動発火させる互換マウスイベントを無視
         if (!isTouch && (Date.now() - lastDragEndTime < 450)) return;
@@ -1042,35 +1213,38 @@
       window.addEventListener('touchend', onEnd);
     }
 
-    // 現在のスペースのカードを2列のきれいな格子状に整列
+    // 現在の画面幅・ズーム倍率に合わせて最適な列数でカードを自動整列
     document.getElementById('arrangeCardsBtn').onclick = () => {
       const spaceItems = state.items.filter(i => i.spaceId === state.activeSpaceId);
       if (spaceItems.length === 0) return;
 
+      const container = document.getElementById('canvasContainer');
+      const visibleWidth = (container.clientWidth || 390) / boardZoom;
       const startX = 16;
       const startY = 20;
       const colGap = 192; // カード幅176px + 余白16px
       const rowHeight = 208; // 余裕を持った縦間隔
+      const cols = Math.max(1, Math.floor((visibleWidth - startX * 2 + 16) / colGap));
 
       spaceItems.forEach((item, index) => {
-        const col = index % 2;
-        const row = Math.floor(index / 2);
+        const col = index % cols;
+        const row = Math.floor(index / cols);
         item.x = startX + col * colGap;
         item.y = startY + row * rowHeight;
       });
 
       saveState();
       renderCanvas();
-      showToast('2列に整列しました');
+      showToast(`${cols}列に整列しました`);
     };
 
-    // ズーム操作ボタン
+    // ズーム操作ボタン（25% 〜 150%）
     document.getElementById('zoomInBtn').onclick = () => {
-      boardZoom = Math.min(1.5, Math.round((boardZoom + 0.1) * 10) / 10);
+      boardZoom = Math.min(1.5, Math.round((boardZoom + 0.1) * 100) / 100);
       applyZoom();
     };
     document.getElementById('zoomOutBtn').onclick = () => {
-      boardZoom = Math.max(0.5, Math.round((boardZoom - 0.1) * 10) / 10);
+      boardZoom = Math.max(0.25, Math.round((boardZoom - 0.1) * 100) / 100);
       applyZoom();
     };
     document.getElementById('zoomResetBtn').onclick = () => {
@@ -1102,7 +1276,7 @@
         e.preventDefault();
         const currentDist = getTouchDistance(e.touches);
         const scaleRatio = currentDist / pinchStartDist;
-        boardZoom = Math.min(1.5, Math.max(0.5, pinchStartZoom * scaleRatio));
+        boardZoom = Math.min(1.5, Math.max(0.25, pinchStartZoom * scaleRatio));
         applyZoom();
       }
     }, { passive: false });
@@ -1113,63 +1287,144 @@
       }
     }, { passive: true });
 
-    // ヘッダーの「⋯ メニュー」開閉制御
-    const headerMenuBtn = document.getElementById('headerMenuBtn');
+    // ヘッダー「⋯ メニュー」の開閉
     const headerDropdownMenu = document.getElementById('headerDropdownMenu');
-
-    headerMenuBtn.onclick = (e) => {
-      e.stopPropagation();
-      headerDropdownMenu.classList.toggle('hidden');
-    };
-
-    document.addEventListener('click', (e) => {
-      if (!headerDropdownMenu.classList.contains('hidden') && !headerDropdownMenu.contains(e.target) && e.target !== headerMenuBtn) {
-        headerDropdownMenu.classList.add('hidden');
-      }
-    });
-
     function closeHeaderMenu() {
       headerDropdownMenu.classList.add('hidden');
     }
+    document.getElementById('headerMenuBtn').onclick = (e) => {
+      e.stopPropagation();
+      headerDropdownMenu.classList.toggle('hidden');
+    };
+    document.addEventListener('click', (e) => {
+      if (!headerDropdownMenu.classList.contains('hidden') && !headerDropdownMenu.contains(e.target)) {
+        closeHeaderMenu();
+      }
+    });
 
-    // カラーピッカーの更新（プリセット・自由色対応）
+    // カラーピッカーの更新（プリセット色・カスタムHEXカラー両対応）
     function updateColorSelection(color) {
       selectedColor = color;
-      const isHex = color && color.startsWith('#');
+      const customBtn = document.getElementById('customColorBtn');
+      const customInput = document.getElementById('customColorInput');
+      const isCustom = Boolean(color && color.startsWith('#'));
+
       document.querySelectorAll('#colorPicker button').forEach(btn => {
-        if (!isHex && btn.dataset.color === color) {
+        if (!isCustom && btn.dataset.color === color) {
           btn.classList.add('ring-2', 'ring-zinc-900');
         } else {
           btn.classList.remove('ring-2', 'ring-zinc-900');
         }
       });
-      const customBtn = document.getElementById('customColorBtn');
-      if (isHex) {
-        customBtn.classList.add('ring-2', 'ring-zinc-900');
-        customBtn.style.background = color;
-        document.getElementById('customColorInput').value = color;
-      } else {
-        customBtn.classList.remove('ring-2', 'ring-zinc-900');
-        customBtn.style.background = '';
+
+      if (customBtn && customInput) {
+        if (isCustom) {
+          customBtn.classList.add('ring-2', 'ring-zinc-900');
+          customInput.value = color;
+        } else {
+          customBtn.classList.remove('ring-2', 'ring-zinc-900');
+        }
       }
     }
 
-    // モーダル操作
-    const itemModal = document.getElementById('itemModal');
-
-    // アイテムモーダル内のスペース選択プルダウンを更新
+    // 保存先スペース選択ドロップダウンを描画
     function renderItemSpaceSelect(selectedSpaceId) {
       const select = document.getElementById('itemSpaceSelect');
       select.innerHTML = '';
       state.spaces.forEach(space => {
-        const option = document.createElement('option');
-        option.value = space.id;
-        option.textContent = space.name;
-        if (space.id === selectedSpaceId) {
-          option.selected = true;
-        }
-        select.appendChild(option);
+        const opt = document.createElement('option');
+        opt.value = space.id;
+        opt.textContent = space.name;
+        if (space.id === selectedSpaceId) opt.selected = true;
+        select.appendChild(opt);
       });
+    }
+
+    // モーダル参照
+    const itemModal = document.getElementById('itemModal');
+
+    // 登録済みの置き場所候補を描画
+    function renderLocationUI() {
+      // アイテム編集モーダルのdatalistとワンタップチップ
+      const datalist = document.getElementById('locationSuggestions');
+      const chips = document.getElementById('quickLocationChips');
+      if (datalist) {
+        datalist.innerHTML = savedLocations.map(loc => `<option value="${escapeHtml(loc)}">`).join('');
+      }
+      if (chips) {
+        chips.innerHTML = '';
+        savedLocations.forEach(loc => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'text-[11px] font-medium px-2.5 py-1 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-700 transition active:scale-95';
+          btn.textContent = `📍 ${loc}`;
+          btn.onclick = () => {
+            document.getElementById('itemLocation').value = loc;
+          };
+          chips.appendChild(btn);
+        });
+      }
+
+      // 設定モーダルの管理リスト
+      const list = document.getElementById('savedLocationsList');
+      if (list) {
+        list.innerHTML = '';
+        savedLocations.forEach((loc, idx) => {
+          const tag = document.createElement('span');
+          tag.className = 'inline-flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded-full bg-white border border-zinc-200 text-zinc-700';
+          tag.innerHTML = `${escapeHtml(loc)} <button type="button" class="text-zinc-400 hover:text-rose-500 font-bold ml-0.5">×</button>`;
+          tag.querySelector('button').onclick = () => {
+            savedLocations.splice(idx, 1);
+            saveLocations();
+            renderLocationUI();
+          };
+          list.appendChild(tag);
+        });
+      }
+    }
+
+    // 複数画像プレビューとサムネイル選択の描画
+    function renderImagePreviews() {
+      const container = document.getElementById('imagePreviewContainer');
+      const list = document.getElementById('imagePreviewList');
+      const labelText = document.getElementById('addPhotoLabelText');
+      const runAiBtn = document.getElementById('runAiBtn');
+
+      if (labelText) {
+        labelText.textContent = candidateThumbnails.length >= 3
+          ? '写真 上限 (3/3)'
+          : `＋ 写真を追加 (${candidateThumbnails.length}/3)`;
+      }
+      if (runAiBtn) {
+        // AI解析用の写真がある時だけ「✨ AI解析」ボタンを表示
+        runAiBtn.classList.toggle('hidden', candidateAiImages.length === 0);
+      }
+
+      if (candidateThumbnails.length === 0) {
+        container.classList.add('hidden');
+        list.innerHTML = '';
+        currentImageData = null;
+        return;
+      }
+      container.classList.remove('hidden');
+      list.innerHTML = '';
+      candidateThumbnails.forEach((dataUrl, idx) => {
+        const isSelected = idx === selectedThumbIndex;
+        const wrap = document.createElement('button');
+        wrap.type = 'button';
+        wrap.className = `relative w-20 h-20 rounded-xl overflow-hidden border-2 transition ${isSelected ? 'border-zinc-900 ring-2 ring-zinc-900/30' : 'border-zinc-200 opacity-75'}`;
+        wrap.innerHTML = `
+          <img src="${dataUrl}" class="w-full h-full object-cover">
+          ${isSelected ? '<span class="absolute bottom-0 inset-x-0 bg-zinc-900/80 text-white text-[9px] font-bold py-0.5 text-center">表紙</span>' : ''}
+        `;
+        wrap.onclick = () => {
+          selectedThumbIndex = idx;
+          currentImageData = candidateThumbnails[idx];
+          renderImagePreviews();
+        };
+        list.appendChild(wrap);
+      });
+      currentImageData = candidateThumbnails[selectedThumbIndex] || candidateThumbnails[0];
     }
 
     function openAddModal() {
@@ -1177,14 +1432,19 @@
       document.getElementById('editItemId').value = '';
       document.getElementById('itemName').value = '';
       renderItemSpaceSelect(state.activeSpaceId);
+      renderLocationUI();
       document.getElementById('itemLocation').value = '';
       document.getElementById('itemQty').value = '1';
+      document.getElementById('itemScaleInput').value = '1.0';
+      document.getElementById('itemScaleLabel').textContent = '100%';
       document.getElementById('itemNote').value = '';
       document.getElementById('itemImageInput').value = '';
-      document.getElementById('imagePreviewContainer').classList.add('hidden');
       document.getElementById('aiStatus').classList.add('hidden');
       document.getElementById('deleteItemBtn').classList.add('hidden');
-      currentImageData = null;
+      candidateThumbnails = [];
+      candidateAiImages = [];
+      selectedThumbIndex = 0;
+      renderImagePreviews();
       updateColorSelection('bg-white');
       itemModal.classList.remove('hidden');
     }
@@ -1194,24 +1454,28 @@
       document.getElementById('editItemId').value = item.id;
       document.getElementById('itemName').value = item.name;
       renderItemSpaceSelect(item.spaceId || state.activeSpaceId);
+      renderLocationUI();
       document.getElementById('itemLocation').value = item.location || '';
       document.getElementById('itemQty').value = item.qty ?? 1;
+      const scaleVal = Number(item.scale) || 1.0;
+      document.getElementById('itemScaleInput').value = String(scaleVal);
+      document.getElementById('itemScaleLabel').textContent = `${Math.round(scaleVal * 100)}%`;
       document.getElementById('itemNote').value = item.note || '';
       document.getElementById('itemImageInput').value = '';
       document.getElementById('aiStatus').classList.add('hidden');
-      currentImageData = item.image || null;
-
-      if (currentImageData) {
-        document.getElementById('imagePreview').src = currentImageData;
-        document.getElementById('imagePreviewContainer').classList.remove('hidden');
-      } else {
-        document.getElementById('imagePreviewContainer').classList.add('hidden');
-      }
+      candidateThumbnails = item.image ? [item.image] : [];
+      candidateAiImages = item.image ? [item.image] : [];
+      selectedThumbIndex = 0;
+      renderImagePreviews();
 
       document.getElementById('deleteItemBtn').classList.remove('hidden');
       updateColorSelection(item.color || 'bg-white');
       itemModal.classList.remove('hidden');
     }
+
+    document.getElementById('itemScaleInput').oninput = (e) => {
+      document.getElementById('itemScaleLabel').textContent = `${Math.round(Number(e.target.value) * 100)}%`;
+    };
 
     // イベントリスナー登録
     document.getElementById('addItemBtn').onclick = openAddModal;
@@ -1235,62 +1499,96 @@
       updateColorSelection(e.target.value);
     };
 
-    // 画像リサイズ関数（AI解析用とカード保存用でサイズを使い分ける）
+    // 画像ファイル読み込み用ヘルパー
+    function loadImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // 画像リサイズ用ヘルパー
     function resizeImageToDataUrl(img, maxW, quality) {
       const canvas = document.createElement('canvas');
       const scale = Math.min(1, maxW / img.width);
-      canvas.width = img.width * scale;
-      canvas.height = img.height * scale;
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
       const ctx = canvas.getContext('2d');
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       return canvas.toDataURL('image/jpeg', quality);
     }
 
-    // 画像読み込み：カード保存はサムネイル(300px/0.6)、AI解析のみ高画質(800px/0.8)
-    document.getElementById('itemImageInput').onchange = (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const img = new Image();
-        img.onload = async () => {
-          // カード保存用（軽量サムネイル：容量を大幅節約）
-          currentImageData = resizeImageToDataUrl(img, 300, 0.6);
-          document.getElementById('imagePreview').src = currentImageData;
-          document.getElementById('imagePreviewContainer').classList.remove('hidden');
+    // 画像追加：上書きせず最大3枚までためる（カメラ1枚ずつ追加もライブラリ複数選択もOK）
+    document.getElementById('itemImageInput').onchange = async (e) => {
+      const remaining = 3 - candidateThumbnails.length;
+      if (remaining <= 0) {
+        showToast('写真は最大3枚までです');
+        e.target.value = '';
+        return;
+      }
 
-          // APIキーが設定されている場合のみ、AI解析用に高画質でGeminiへ送信
-          const savedApiKey = localStorage.getItem(API_KEY_STORAGE) || '';
-          if (savedApiKey) {
-            const aiImageData = resizeImageToDataUrl(img, 800, 0.8);
-            await runGeminiVision(aiImageData, savedApiKey);
-          } else {
-            showToast('写真を添付しました（AI自動入力は右上の⋯メニュー＞設定から）');
-          }
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
+      const files = Array.from(e.target.files || []).slice(0, remaining);
+      if (files.length === 0) return;
+
+      let addedCount = 0;
+      for (const file of files) {
+        try {
+          const img = await loadImageFile(file);
+          candidateThumbnails.push(resizeImageToDataUrl(img, 300, 0.6));
+          candidateAiImages.push(resizeImageToDataUrl(img, 800, 0.8));
+          addedCount++;
+        } catch (err) {
+          console.error('画像読み込みエラー:', err);
+        }
+      }
+
+      e.target.value = ''; // 同じカメラ操作で続けて追加できるようリセット
+      renderImagePreviews();
+
+      if (addedCount > 0) {
+        showToast(`${addedCount}枚追加しました（合計${candidateThumbnails.length}/3枚）`);
+      }
     };
 
-    // Gemini APIによる高精度画像解析（端末内保存のAPIキーを使用）
-    async function runGeminiVision(imageDataUrl, apiKey) {
+    // 「✨ AI解析」ボタンが押された時だけGemini AIで一括解析を実行
+    document.getElementById('runAiBtn').onclick = async () => {
+      if (candidateAiImages.length === 0) {
+        showToast('先に写真を追加してください');
+        return;
+      }
+      const savedApiKey = localStorage.getItem(API_KEY_STORAGE) || '';
+      if (!savedApiKey) {
+        showToast('先に「⋯ メニュー ＞ 設定」でAPIキーを登録してください');
+        return;
+      }
+      await runGeminiVisionMultiple(candidateAiImages, savedApiKey);
+    };
+
+    // Gemini APIによる複数画像一括解析（最大3枚）
+    async function runGeminiVisionMultiple(imageDataUrls, apiKey) {
       const statusBox = document.getElementById('aiStatus');
       const statusText = document.getElementById('aiStatusText');
       try {
         statusBox.classList.remove('hidden');
-        statusText.textContent = 'Gemini AIで商品名・賞味期限を解析中...';
+        statusText.textContent = `Gemini AIで${imageDataUrls.length}枚の写真を解析中...`;
 
-        const base64Data = imageDataUrl.split(',')[1];
+        const parts = [
+          { text: 'これらの商品パッケージ写真（最大3枚：表面・バーコード・賞味期限など）から、商品名（メーカー名や個数・内容量も含む）、賞味期限・消費期限（必ず西暦4桁で 例: 2026.10.02 や 2027.02 の形式にしてください）、バーコードのJANコード（数字のみ）を読み取ってJSONで返してください。読み取れない項目は空文字にしてください。' }
+        ];
+        imageDataUrls.forEach(url => {
+          parts.push({ inlineData: { mimeType: 'image/jpeg', data: url.split(',')[1] } });
+        });
+
         const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
         const payload = {
-          contents: [{
-            role: 'user',
-            parts: [
-              { text: 'この商品パッケージの写真から、商品名（メーカー名や個数・内容量も含む）、賞味期限・消費期限（必ず西暦4桁で 例: 2026.10.02 や 2027.02 の形式にしてください）、バーコードのJANコード（数字のみ）を読み取ってJSONで返してください。読み取れない項目は空文字にしてください。' },
-              { inlineData: { mimeType: 'image/jpeg', data: base64Data } }
-            ]
-          }],
+          contents: [{ role: 'user', parts }],
           generationConfig: {
             responseMimeType: 'application/json',
             responseSchema: {
@@ -1310,9 +1608,7 @@
           body: JSON.stringify(payload)
         });
 
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
         const result = await res.json();
         const rawJson = result?.candidates?.[0]?.content?.parts?.[0]?.text;
@@ -1322,9 +1618,7 @@
         const nameInput = document.getElementById('itemName');
         const noteInput = document.getElementById('itemNote');
 
-        if (parsed.productName) {
-          nameInput.value = parsed.productName.trim();
-        }
+        if (parsed.productName) nameInput.value = parsed.productName.trim();
 
         const extraNotes = [];
         if (parsed.expiryDate && !noteInput.value.includes(parsed.expiryDate)) {
@@ -1340,7 +1634,7 @@
         }
 
         if (parsed.productName || extraNotes.length > 0) {
-          showToast('AIで自動入力しました！内容を確認してください');
+          showToast('AIで自動入力しました！表紙と内容を確認してください');
         } else {
           showToast('画像から情報を読み取れませんでした');
         }
@@ -1353,9 +1647,11 @@
     }
 
     document.getElementById('removeImageBtn').onclick = () => {
-      currentImageData = null;
+      candidateThumbnails = [];
+      candidateAiImages = [];
+      selectedThumbIndex = 0;
       document.getElementById('itemImageInput').value = '';
-      document.getElementById('imagePreviewContainer').classList.add('hidden');
+      renderImagePreviews();
     };
 
     // アイテムの保存
@@ -1370,6 +1666,7 @@
       const targetSpaceId = document.getElementById('itemSpaceSelect').value || state.activeSpaceId;
       const location = document.getElementById('itemLocation').value.trim();
       const qty = parseInt(document.getElementById('itemQty').value, 10) || 0;
+      const scale = parseFloat(document.getElementById('itemScaleInput').value) || 1.0;
       const note = document.getElementById('itemNote').value.trim();
 
       if (id) {
@@ -1380,6 +1677,7 @@
           item.spaceId = targetSpaceId;
           item.location = location;
           item.qty = qty;
+          item.scale = scale;
           item.note = note;
           item.color = selectedColor;
           item.image = currentImageData;
@@ -1397,6 +1695,7 @@
           name,
           location,
           qty,
+          scale,
           note,
           color: selectedColor,
           x: 24 + (state.items.length % 5) * 16,
@@ -1431,6 +1730,7 @@
       document.getElementById('editSpaceId').value = '';
       document.getElementById('spaceNameInput').value = '';
       document.getElementById('spaceBgSelect').value = 'default';
+      document.getElementById('spaceCustomBgInput').value = '#f4f4f5';
       document.getElementById('deleteSpaceBtn').classList.add('hidden');
       spaceModal.classList.remove('hidden');
       document.getElementById('spaceNameInput').focus();
@@ -1442,7 +1742,12 @@
       document.getElementById('spaceModalTitle').textContent = 'スペースを編集';
       document.getElementById('editSpaceId').value = currentSpace.id;
       document.getElementById('spaceNameInput').value = currentSpace.name;
-      document.getElementById('spaceBgSelect').value = currentSpace.bgColor || 'default';
+      if (currentSpace.bgColor && currentSpace.bgColor.startsWith('#')) {
+        document.getElementById('spaceBgSelect').value = 'custom';
+        document.getElementById('spaceCustomBgInput').value = currentSpace.bgColor;
+      } else {
+        document.getElementById('spaceBgSelect').value = currentSpace.bgColor || 'default';
+      }
       // スペースが1つだけの時は削除ボタンを隠す
       if (state.spaces.length > 1) {
         document.getElementById('deleteSpaceBtn').classList.remove('hidden');
@@ -1452,6 +1757,10 @@
       spaceModal.classList.remove('hidden');
       document.getElementById('spaceNameInput').focus();
     }
+
+    document.getElementById('spaceCustomBgInput').oninput = () => {
+      document.getElementById('spaceBgSelect').value = 'custom';
+    };
 
     document.getElementById('addSpaceBtn').onclick = openAddSpaceModal;
     document.getElementById('editSpaceBtn').onclick = openEditSpaceModal;
@@ -1464,7 +1773,8 @@
         return;
       }
 
-      const bgColor = document.getElementById('spaceBgSelect').value || 'default';
+      const sel = document.getElementById('spaceBgSelect').value || 'default';
+      const bgColor = sel === 'custom' ? document.getElementById('spaceCustomBgInput').value : sel;
       const id = document.getElementById('editSpaceId').value;
       if (id) {
         const space = state.spaces.find(s => s.id === id);
@@ -1535,8 +1845,14 @@
     document.getElementById('aiSettingsBtn').onclick = () => {
       closeHeaderMenu();
       geminiApiKeyInput.value = localStorage.getItem(API_KEY_STORAGE) || '';
-      document.getElementById('globalBgColor').value = bgSettings.color || 'gray';
+      if (bgSettings.color && bgSettings.color.startsWith('#')) {
+        document.getElementById('globalBgColor').value = 'custom';
+        document.getElementById('globalCustomBgInput').value = bgSettings.color;
+      } else {
+        document.getElementById('globalBgColor').value = bgSettings.color || 'gray';
+      }
       document.getElementById('globalBgDots').checked = bgSettings.showDots !== false;
+      renderLocationUI();
       document.getElementById('expiryWarningDays').value = badgeSettings.warningDays;
       document.getElementById('expiryExpiredColor').value = badgeSettings.expiredColor;
       document.getElementById('expirySoonColor').value = badgeSettings.soonColor;
@@ -1546,9 +1862,28 @@
     };
     document.getElementById('closeAiSettingsBtn').onclick = () => aiSettingsModal.classList.add('hidden');
 
+    document.getElementById('globalCustomBgInput').oninput = () => {
+      document.getElementById('globalBgColor').value = 'custom';
+    };
+
+    document.getElementById('addLocationBtn').onclick = () => {
+      const input = document.getElementById('newLocationInput');
+      const val = input.value.trim();
+      if (!val) return;
+      if (!savedLocations.includes(val)) {
+        savedLocations.push(val);
+        saveLocations();
+        renderLocationUI();
+        showToast(`「${val}」を登録しました`);
+      }
+      input.value = '';
+    };
+
     document.getElementById('saveBgSettingsBtn').onclick = () => {
+      const sel = document.getElementById('globalBgColor').value || 'gray';
+      const color = sel === 'custom' ? document.getElementById('globalCustomBgInput').value : sel;
       bgSettings = {
-        color: document.getElementById('globalBgColor').value || 'gray',
+        color,
         showDots: document.getElementById('globalBgDots').checked
       };
       localStorage.setItem(BG_SETTINGS_STORAGE, JSON.stringify(bgSettings));
